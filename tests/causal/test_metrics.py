@@ -123,3 +123,32 @@ def test_command(tmp_path, monkeypatch, capsys):
     np.savez(tmp_path / "runs/layer_21.npz", **run)
     with pytest.raises(ValueError, match="не все эксперты"):
         metrics.main()
+
+
+def test_command_joins_folders(tmp_path, monkeypatch):
+    argv = ["prog", "--out", str(tmp_path / "out"), "--tag", "all", "--runs", str(tmp_path / "a"), str(tmp_path / "b"),
+            "--scores", str(tmp_path / "a.csv"), str(tmp_path / "b.csv")]
+    for name, layers in (("a", (14, 18)), ("b", (13, 15))):
+        (tmp_path / name).mkdir()
+        rows = []
+        for layer in layers:
+            truth, run = simulate(0.001, layer)
+            np.savez(tmp_path / name / f"layer_{layer}.npz", **run)
+            rows += [{"model": "qwen", "layer": layer, "expert": e, "domain": DOMAINS[d], "method": method, "score": repr(float(v))}
+                     for method, m in make_scores(truth, layer).items() for (e, d), v in np.ndenumerate(m)]
+        write_csv(tmp_path / f"{name}.csv", rows)
+    monkeypatch.setattr(sys, "argv", argv)
+    metrics.main()
+    rows = list(csv.DictReader(open(tmp_path / "out/metrics_all.csv", encoding="utf-8")))
+    assert list(dict.fromkeys(row["layer"] for row in rows)) == ["13", "14", "15", "18", "mean", "late_minus_early"]
+    value = {(r["layer"], r["method"], r["metric"]): float(r["value"]) for r in rows}
+    truth, run = simulate(0.001, 15)
+    assert value["15", "sae", "spearman_centered"] == pytest.approx(compare(make_scores(truth, 15), damage(run))["sae", "spearman_centered"])
+
+    np.savez(tmp_path / "b/layer_14.npz", **run)
+    with pytest.raises(ValueError, match="нескольких папках"):
+        metrics.main()
+    (tmp_path / "b/layer_14.npz").unlink()
+    monkeypatch.setattr(sys, "argv", argv[:-1])
+    with pytest.raises(ValueError, match="слой 13"):
+        metrics.main()

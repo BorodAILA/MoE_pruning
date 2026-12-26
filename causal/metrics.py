@@ -163,13 +163,12 @@ def summary(layers: list[tuple[dict, dict]], seed: int = 21) -> list[dict]:
 
 
 def read_scores(path: Path, layer: int) -> dict[str, np.ndarray]:
+    """{метод: [E, D]}; пустой словарь, если слоя в файле нет."""
     cells = defaultdict(dict)
     with open(path, encoding="utf-8") as f:
         for row in csv.DictReader(f):
             if int(row["layer"]) == layer:
                 cells[row["method"]][int(row["expert"]), DOMAINS.index(row["domain"])] = float(row["score"])
-    if not cells:
-        raise ValueError(f"{path}: нет предсказаний для слоя {layer}")
     out = {}
     for method, values in cells.items():
         matrix = np.full((max(e for e, _ in values) + 1, len(DOMAINS)), np.nan)
@@ -179,6 +178,14 @@ def read_scores(path: Path, layer: int) -> dict[str, np.ndarray]:
             raise ValueError(f"{path}: слой {layer}, {method}: не все клетки заполнены")
         out[method] = matrix
     return out
+
+
+def find_scores(paths: list[Path], layer: int) -> dict[str, np.ndarray]:
+    """Предсказания слоя из единственного файла, где он есть."""
+    found = [scores for scores in (read_scores(path, layer) for path in paths) if scores]
+    if len(found) != 1:
+        raise ValueError(f"слой {layer}: предсказания должны быть ровно в одном файле, а найдены в {len(found)} из {[str(p) for p in paths]}")
+    return found[0]
 
 
 def damage_rows(model: str, layer: int, run: dict[str, np.ndarray]) -> list[dict]:
@@ -211,25 +218,28 @@ def report(layer: int, rows: list[dict]) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--model", choices=SPECS, default="qwen")
-    parser.add_argument("--runs", type=Path, required=True, help="папка из causal.ablate")
-    parser.add_argument("--scores", type=Path, required=True, help="замороженный scores_{model}.csv")
+    parser.add_argument("--runs", type=Path, nargs="+", required=True, help="папки из causal.ablate")
+    parser.add_argument("--scores", type=Path, nargs="+", required=True, help="замороженные scores_*.csv")
     parser.add_argument("--out", type=Path, required=True, help="папка для damage_<tag>.csv и metrics_<tag>.csv")
     parser.add_argument("--tag", required=True, help="например qwen_pilot")
     args = parser.parse_args()
 
     damages, metrics, store = [], [], []
-    for path in sorted(args.runs.glob("layer_??.npz")):
+    paths = sorted((path for folder in args.runs for path in folder.glob("layer_??.npz")), key=lambda path: path.stem)
+    if len({path.stem for path in paths}) < len(paths):
+        raise ValueError("Один и тот же слой лежит в нескольких папках --runs")
+    for path in paths:
         layer = int(path.stem[-2:])
         with np.load(path) as z:
             run = {key: z[key] for key in z.files}
         if np.isnan(run["loss_ablated"]).any():
             raise ValueError(f"{path}: удалены не все эксперты, сначала закончи causal.ablate")
-        rows = evaluate(read_scores(args.scores, layer), run, store=store)
+        rows = evaluate(find_scores(args.scores, layer), run, store=store)
         report(layer, rows)
         damages += damage_rows(args.model, layer, run)
         metrics += [{"model": args.model, "layer": layer, **row} for row in rows]
     if not metrics:
-        raise FileNotFoundError(f"{args.runs}: нет layer_LL.npz")
+        raise FileNotFoundError(f"{[str(folder) for folder in args.runs]}: нет layer_LL.npz")
     if len(store) > 1:
         overall = summary(store)
         metrics += [{"model": args.model, **row} for row in overall]
