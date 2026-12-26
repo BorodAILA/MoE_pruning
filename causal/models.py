@@ -115,10 +115,26 @@ class RouterTap:
         self.hidden = self.selected = None
 
 
+@contextmanager
+def tail(model: nn.Module, layer: int) -> Iterator[None]:
+    """Оставляет в модели только слои от `layer` до последнего: на вход идёт hidden_states[layer]."""
+    layers = model.model.layers
+    model.model.layers = layers[layer:]
+    try:
+        yield
+    finally:
+        model.model.layers = layers
+
+
 @torch.no_grad()
-def window_losses(model: nn.Module, input_ids: Tensor, attention_mask: Tensor, chunk: int = 4) -> tuple[Tensor, Tensor]:
-    """Сумма loss и число предсказанных токенов по каждому окну (паддинг справа)."""
-    hidden = model.model(input_ids=input_ids, attention_mask=attention_mask, use_cache=False).last_hidden_state
+def window_losses(model: nn.Module, input_ids: Tensor, attention_mask: Tensor, chunk: int = 4,
+                  inputs_embeds: Tensor | None = None) -> tuple[Tensor, Tensor]:
+    """Сумма loss и число предсказанных токенов по каждому окну (паддинг справа).
+
+    inputs_embeds подаётся вместо эмбеддингов — вместе с tail() это пересчёт только последних слоёв.
+    """
+    source = {"input_ids": input_ids} if inputs_embeds is None else {"inputs_embeds": inputs_embeds}
+    hidden = model.model(**source, attention_mask=attention_mask, use_cache=False).last_hidden_state
     valid = attention_mask[:, 1:].to(torch.float64)
     sums = []
     for start in range(0, input_ids.shape[0], chunk):
