@@ -25,7 +25,8 @@ zakh_env/
 data/
 datasets/
 checkpoints/
-results/
+results/*
+!results/causal/
 logs/
 wandb/
 outputs/
@@ -38,6 +39,7 @@ tensorboard/
 *.safetensors
 *.bin
 *.csv
+!results/causal/*.csv
 
 # OS / editors
 .DS_Store

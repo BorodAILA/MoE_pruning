@@ -11,9 +11,11 @@ dependencies = [
     "python-dotenv",
     "pyyaml",
     "numpy",
-    "torch",
-    "transformers",
-    "datasets",
+    "torch==2.9.0",
+    "transformers==4.57.3",
+    "datasets>=3",
+    "zstandard",
+    "safetensors",
     "huggingface_hub",
     "tqdm",
     "scikit-learn",
@@ -26,11 +28,17 @@ train = ["eai-sparsify", "tensorboard"]
 eval = ["lm-eval"]
 dev = ["jupyterlab"]
 
+[dependency-groups]
+dev = ["pytest"]
+
 [tool.setuptools]
 py-modules = ["load_env"]
 
 [tool.setuptools.packages.find]
-include = ["pruning*"]
+include = ["pruning*", "causal*"]
 
 [tool.uv]
-environments = ["sys_platform == 'linux'", "sys_platform == 'darwin' and platform_machine == 'arm64'"]
+environments = ["sys_platform == 'linux'", "sys_platform == 'darwin' and platform_machine == 'arm64'", "sys_platform == 'win32'"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
