@@ -1,0 +1,199 @@
+model,layer,sae,split,domain,fvu,fvu_no_first,n_tokens
+qwen,13,layers.12,A,all,0.0314,0.0559,5001474
+qwen,13,layers.12,A,Github,0.0295,0.0515,625023
+qwen,13,layers.12,A,DM Mathematics,0.0431,0.0776,625152
+qwen,13,layers.12,A,ArXiv,0.0318,0.0505,625041
+qwen,13,layers.12,A,PubMed Abstracts,0.0263,0.0410,625098
+qwen,13,layers.12,A,FreeLaw,0.0379,0.0673,625029
+qwen,13,layers.12,A,Wikipedia (en),0.0282,0.0426,625399
+qwen,13,layers.12,A,HackerNews,0.0337,0.1285,625256
+qwen,13,layers.12,A,StackExchange,0.0272,0.0474,625476
+qwen,13,layers.12,B,all,0.0317,0.0567,1602100
+qwen,13,layers.12,B,Github,0.0305,0.0533,200457
+qwen,13,layers.12,B,DM Mathematics,0.0444,0.0811,200192
+qwen,13,layers.12,B,ArXiv,0.0320,0.0519,200383
+qwen,13,layers.12,B,PubMed Abstracts,0.0258,0.0401,200120
+qwen,13,layers.12,B,FreeLaw,0.0379,0.0676,200223
+qwen,13,layers.12,B,Wikipedia (en),0.0293,0.0443,200335
+qwen,13,layers.12,B,HackerNews,0.0335,0.1274,200108
+qwen,13,layers.12,B,StackExchange,0.0270,0.0474,200282
+qwen,14,layers.13,A,all,0.0398,0.0674,5001474
+qwen,14,layers.13,A,Github,0.0375,0.0622,625023
+qwen,14,layers.13,A,DM Mathematics,0.0587,0.1004,625152
+qwen,14,layers.13,A,ArXiv,0.0396,0.0602,625041
+qwen,14,layers.13,A,PubMed Abstracts,0.0328,0.0490,625098
+qwen,14,layers.13,A,FreeLaw,0.0471,0.0792,625029
+qwen,14,layers.13,A,Wikipedia (en),0.0352,0.0510,625399
+qwen,14,layers.13,A,HackerNews,0.0428,0.1437,625256
+qwen,14,layers.13,A,StackExchange,0.0343,0.0572,625476
+qwen,14,layers.13,B,all,0.0403,0.0684,1602100
+qwen,14,layers.13,B,Github,0.0386,0.0642,200457
+qwen,14,layers.13,B,DM Mathematics,0.0607,0.1053,200192
+qwen,14,layers.13,B,ArXiv,0.0399,0.0617,200383
+qwen,14,layers.13,B,PubMed Abstracts,0.0322,0.0480,200120
+qwen,14,layers.13,B,FreeLaw,0.0471,0.0795,200223
+qwen,14,layers.13,B,Wikipedia (en),0.0365,0.0531,200335
+qwen,14,layers.13,B,HackerNews,0.0427,0.1428,200108
+qwen,14,layers.13,B,StackExchange,0.0342,0.0573,200282
+qwen,15,layers.14,A,all,0.0520,0.0839,5001474
+qwen,15,layers.14,A,Github,0.0483,0.0775,625023
+qwen,15,layers.14,A,DM Mathematics,0.0734,0.1216,625152
+qwen,15,layers.14,A,ArXiv,0.0510,0.0747,625041
+qwen,15,layers.14,A,PubMed Abstracts,0.0439,0.0636,625098
+qwen,15,layers.14,A,FreeLaw,0.0618,0.0986,625029
+qwen,15,layers.14,A,Wikipedia (en),0.0471,0.0662,625399
+qwen,15,layers.14,A,HackerNews,0.0577,0.1618,625256
+qwen,15,layers.14,A,StackExchange,0.0454,0.0728,625476
+qwen,15,layers.14,B,all,0.0525,0.0850,1602100
+qwen,15,layers.14,B,Github,0.0497,0.0798,200457
+qwen,15,layers.14,B,DM Mathematics,0.0755,0.1268,200192
+qwen,15,layers.14,B,ArXiv,0.0513,0.0764,200383
+qwen,15,layers.14,B,PubMed Abstracts,0.0431,0.0625,200120
+qwen,15,layers.14,B,FreeLaw,0.0618,0.0989,200223
+qwen,15,layers.14,B,Wikipedia (en),0.0487,0.0685,200335
+qwen,15,layers.14,B,HackerNews,0.0576,0.1612,200108
+qwen,15,layers.14,B,StackExchange,0.0453,0.0730,200282
+qwen,16,layers.15,A,all,0.0678,0.1029,5001474
+qwen,16,layers.15,A,Github,0.0634,0.0973,625023
+qwen,16,layers.15,A,DM Mathematics,0.0956,0.1519,625152
+qwen,16,layers.15,A,ArXiv,0.0653,0.0910,625041
+qwen,16,layers.15,A,PubMed Abstracts,0.0577,0.0804,625098
+qwen,16,layers.15,A,FreeLaw,0.0809,0.1207,625029
+qwen,16,layers.15,A,Wikipedia (en),0.0624,0.0841,625399
+qwen,16,layers.15,A,HackerNews,0.0757,0.1747,625256
+qwen,16,layers.15,A,StackExchange,0.0601,0.0911,625476
+qwen,16,layers.15,B,all,0.0684,0.1041,1602100
+qwen,16,layers.15,B,Github,0.0652,0.1000,200457
+qwen,16,layers.15,B,DM Mathematics,0.0984,0.1582,200192
+qwen,16,layers.15,B,ArXiv,0.0656,0.0926,200383
+qwen,16,layers.15,B,PubMed Abstracts,0.0567,0.0790,200120
+qwen,16,layers.15,B,FreeLaw,0.0809,0.1211,200223
+qwen,16,layers.15,B,Wikipedia (en),0.0643,0.0866,200335
+qwen,16,layers.15,B,HackerNews,0.0757,0.1742,200108
+qwen,16,layers.15,B,StackExchange,0.0599,0.0913,200282
+qwen,17,layers.16,A,all,0.0810,0.1132,5001474
+qwen,17,layers.16,A,Github,0.0771,0.1090,625023
+qwen,17,layers.16,A,DM Mathematics,0.1168,0.1716,625152
+qwen,17,layers.16,A,ArXiv,0.0766,0.0990,625041
+qwen,17,layers.16,A,PubMed Abstracts,0.0674,0.0877,625098
+qwen,17,layers.16,A,FreeLaw,0.0962,0.1323,625029
+qwen,17,layers.16,A,Wikipedia (en),0.0740,0.0936,625399
+qwen,17,layers.16,A,HackerNews,0.0923,0.1788,625256
+qwen,17,layers.16,A,StackExchange,0.0726,0.1016,625476
+qwen,17,layers.16,B,all,0.0817,0.1144,1602100
+qwen,17,layers.16,B,Github,0.0791,0.1116,200457
+qwen,17,layers.16,B,DM Mathematics,0.1207,0.1791,200192
+qwen,17,layers.16,B,ArXiv,0.0769,0.1005,200383
+qwen,17,layers.16,B,PubMed Abstracts,0.0663,0.0863,200120
+qwen,17,layers.16,B,FreeLaw,0.0962,0.1326,200223
+qwen,17,layers.16,B,Wikipedia (en),0.0761,0.0960,200335
+qwen,17,layers.16,B,HackerNews,0.0925,0.1788,200108
+qwen,17,layers.16,B,StackExchange,0.0724,0.1017,200282
+qwen,18,layers.17,A,all,0.1036,0.1189,5001474
+qwen,18,layers.17,A,Github,0.1047,0.1167,625023
+qwen,18,layers.17,A,DM Mathematics,0.1490,0.1755,625152
+qwen,18,layers.17,A,ArXiv,0.0975,0.1036,625041
+qwen,18,layers.17,A,PubMed Abstracts,0.0895,0.0942,625098
+qwen,18,layers.17,A,FreeLaw,0.1246,0.1421,625029
+qwen,18,layers.17,A,Wikipedia (en),0.0963,0.1011,625399
+qwen,18,layers.17,A,HackerNews,0.1122,0.1817,625256
+qwen,18,layers.17,A,StackExchange,0.0948,0.1088,625476
+qwen,18,layers.17,B,all,0.1040,0.1198,1602100
+qwen,18,layers.17,B,Github,0.1063,0.1182,200457
+qwen,18,layers.17,B,DM Mathematics,0.1527,0.1823,200192
+qwen,18,layers.17,B,ArXiv,0.0978,0.1048,200383
+qwen,18,layers.17,B,PubMed Abstracts,0.0880,0.0926,200120
+qwen,18,layers.17,B,FreeLaw,0.1244,0.1426,200223
+qwen,18,layers.17,B,Wikipedia (en),0.0983,0.1033,200335
+qwen,18,layers.17,B,HackerNews,0.1125,0.1816,200108
+qwen,18,layers.17,B,StackExchange,0.0944,0.1087,200282
+qwen,19,layers.18,A,all,0.1261,0.1402,5001474
+qwen,19,layers.18,A,Github,0.1327,0.1443,625023
+qwen,19,layers.18,A,DM Mathematics,0.1806,0.2068,625152
+qwen,19,layers.18,A,ArXiv,0.1157,0.1210,625041
+qwen,19,layers.18,A,PubMed Abstracts,0.1124,0.1166,625098
+qwen,19,layers.18,A,FreeLaw,0.1537,0.1696,625029
+qwen,19,layers.18,A,Wikipedia (en),0.1209,0.1252,625399
+qwen,19,layers.18,A,HackerNews,0.1330,0.1911,625256
+qwen,19,layers.18,A,StackExchange,0.1167,0.1295,625476
+qwen,19,layers.18,B,all,0.1265,0.1409,1602100
+qwen,19,layers.18,B,Github,0.1340,0.1456,200457
+qwen,19,layers.18,B,DM Mathematics,0.1851,0.2146,200192
+qwen,19,layers.18,B,ArXiv,0.1160,0.1221,200383
+qwen,19,layers.18,B,PubMed Abstracts,0.1106,0.1147,200120
+qwen,19,layers.18,B,FreeLaw,0.1537,0.1703,200223
+qwen,19,layers.18,B,Wikipedia (en),0.1229,0.1273,200335
+qwen,19,layers.18,B,HackerNews,0.1333,0.1909,200108
+qwen,19,layers.18,B,StackExchange,0.1161,0.1292,200282
+qwen,20,layers.19,A,all,0.1464,0.1594,5001474
+qwen,20,layers.19,A,Github,0.1566,0.1681,625023
+qwen,20,layers.19,A,DM Mathematics,0.1977,0.2226,625152
+qwen,20,layers.19,A,ArXiv,0.1346,0.1395,625041
+qwen,20,layers.19,A,PubMed Abstracts,0.1343,0.1383,625098
+qwen,20,layers.19,A,FreeLaw,0.1834,0.1982,625029
+qwen,20,layers.19,A,Wikipedia (en),0.1448,0.1488,625399
+qwen,20,layers.19,A,HackerNews,0.1510,0.2006,625256
+qwen,20,layers.19,A,StackExchange,0.1344,0.1464,625476
+qwen,20,layers.19,B,all,0.1465,0.1598,1602100
+qwen,20,layers.19,B,Github,0.1580,0.1695,200457
+qwen,20,layers.19,B,DM Mathematics,0.2019,0.2298,200192
+qwen,20,layers.19,B,ArXiv,0.1346,0.1403,200383
+qwen,20,layers.19,B,PubMed Abstracts,0.1322,0.1361,200120
+qwen,20,layers.19,B,FreeLaw,0.1835,0.1988,200223
+qwen,20,layers.19,B,Wikipedia (en),0.1463,0.1504,200335
+qwen,20,layers.19,B,HackerNews,0.1510,0.2001,200108
+qwen,20,layers.19,B,StackExchange,0.1336,0.1458,200282
+qwen,21,layers.20,A,all,0.1697,0.1813,5001474
+qwen,21,layers.20,A,Github,0.1823,0.1923,625023
+qwen,21,layers.20,A,DM Mathematics,0.2227,0.2446,625152
+qwen,21,layers.20,A,ArXiv,0.1546,0.1587,625041
+qwen,21,layers.20,A,PubMed Abstracts,0.1596,0.1630,625098
+qwen,21,layers.20,A,FreeLaw,0.2180,0.2315,625029
+qwen,21,layers.20,A,Wikipedia (en),0.1745,0.1780,625399
+qwen,21,layers.20,A,HackerNews,0.1698,0.2133,625256
+qwen,21,layers.20,A,StackExchange,0.1560,0.1662,625476
+qwen,21,layers.20,B,all,0.1697,0.1815,1602100
+qwen,21,layers.20,B,Github,0.1841,0.1940,200457
+qwen,21,layers.20,B,DM Mathematics,0.2268,0.2514,200192
+qwen,21,layers.20,B,ArXiv,0.1544,0.1592,200383
+qwen,21,layers.20,B,PubMed Abstracts,0.1574,0.1607,200120
+qwen,21,layers.20,B,FreeLaw,0.2185,0.2326,200223
+qwen,21,layers.20,B,Wikipedia (en),0.1756,0.1791,200335
+qwen,21,layers.20,B,HackerNews,0.1697,0.2127,200108
+qwen,21,layers.20,B,StackExchange,0.1550,0.1654,200282
+qwen,22,layers.21,A,all,0.2034,0.2102,5001474
+qwen,22,layers.21,A,Github,0.2198,0.2242,625023
+qwen,22,layers.21,A,DM Mathematics,0.2660,0.2784,625152
+qwen,22,layers.21,A,ArXiv,0.1812,0.1830,625041
+qwen,22,layers.21,A,PubMed Abstracts,0.1973,0.1984,625098
+qwen,22,layers.21,A,FreeLaw,0.2558,0.2640,625029
+qwen,22,layers.21,A,Wikipedia (en),0.2137,0.2149,625399
+qwen,22,layers.21,A,HackerNews,0.2004,0.2313,625256
+qwen,22,layers.21,A,StackExchange,0.1918,0.1948,625476
+qwen,22,layers.21,B,all,0.2034,0.2103,1602100
+qwen,22,layers.21,B,Github,0.2215,0.2260,200457
+qwen,22,layers.21,B,DM Mathematics,0.2712,0.2854,200192
+qwen,22,layers.21,B,ArXiv,0.1810,0.1830,200383
+qwen,22,layers.21,B,PubMed Abstracts,0.1948,0.1958,200120
+qwen,22,layers.21,B,FreeLaw,0.2563,0.2648,200223
+qwen,22,layers.21,B,Wikipedia (en),0.2146,0.2158,200335
+qwen,22,layers.21,B,HackerNews,0.2001,0.2306,200108
+qwen,22,layers.21,B,StackExchange,0.1902,0.1933,200282
+qwen,23,layers.22,A,all,0.2220,0.2280,5001474
+qwen,23,layers.22,A,Github,0.2377,0.2415,625023
+qwen,23,layers.22,A,DM Mathematics,0.2875,0.2990,625152
+qwen,23,layers.22,A,ArXiv,0.1993,0.2009,625041
+qwen,23,layers.22,A,PubMed Abstracts,0.2245,0.2260,625098
+qwen,23,layers.22,A,FreeLaw,0.2734,0.2805,625029
+qwen,23,layers.22,A,Wikipedia (en),0.2377,0.2392,625399
+qwen,23,layers.22,A,HackerNews,0.2176,0.2411,625256
+qwen,23,layers.22,A,StackExchange,0.2092,0.2139,625476
+qwen,23,layers.22,B,all,0.2216,0.2277,1602100
+qwen,23,layers.22,B,Github,0.2385,0.2425,200457
+qwen,23,layers.22,B,DM Mathematics,0.2925,0.3056,200192
+qwen,23,layers.22,B,ArXiv,0.1985,0.2004,200383
+qwen,23,layers.22,B,PubMed Abstracts,0.2216,0.2230,200120
+qwen,23,layers.22,B,FreeLaw,0.2738,0.2811,200223
+qwen,23,layers.22,B,Wikipedia (en),0.2384,0.2398,200335
+qwen,23,layers.22,B,HackerNews,0.2176,0.2409,200108
+qwen,23,layers.22,B,StackExchange,0.2070,0.2118,200282
