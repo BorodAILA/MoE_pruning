@@ -12,6 +12,9 @@ D — средний loss на токен домена после удалени
   reliability_*       корреляция D между случайными половинами документов, среднее и разброс по 100 разбиениям
 
 Интервалы — bootstrap по экспертам, 1000 повторов, 95%.
+
+Если слоёв несколько, добавляются строки по всей модели: layer=mean — среднее по слоям,
+layer=late_minus_early — среднее по поздней половине слоёв минус по ранней.
 """
 
 from __future__ import annotations
@@ -33,15 +36,24 @@ REPEATS = 1000
 HALVES = 100
 
 
+def unit_ranks(values: np.ndarray) -> np.ndarray:
+    """Центрированные ранги единичной длины: скалярное произведение двух таких векторов — Spearman."""
+    ranks = rankdata(values)
+    ranks -= ranks.mean()
+    norm = np.linalg.norm(ranks)
+    return ranks / norm if norm > 0 else np.full_like(ranks, np.nan)
+
+
 def spearman(a: np.ndarray, b: np.ndarray) -> float:
-    a, b = rankdata(a), rankdata(b)
-    if np.ptp(a) == 0 or np.ptp(b) == 0:
-        return float("nan")
-    return float(np.corrcoef(a, b)[0, 1])
+    return float(unit_ranks(a) @ unit_ranks(b))
 
 
 def partial_spearman(x: np.ndarray, y: np.ndarray, control: np.ndarray) -> float:
-    xy, xz, yz = spearman(x, y), spearman(x, control), spearman(y, control)
+    x, y, control = unit_ranks(x), unit_ranks(y), unit_ranks(control)
+    return partial(x @ y, x @ control, y @ control)
+
+
+def partial(xy: float, xz: float, yz: float) -> float:
     rest = (1 - xz**2) * (1 - yz**2)
     return (xy - xz * yz) / rest**0.5 if rest > 1e-12 else float("nan")
 
@@ -81,23 +93,24 @@ def reliability(run: dict[str, np.ndarray], seed: int = 21) -> dict[str, np.ndar
 
 def compare(scores: dict[str, np.ndarray], target: np.ndarray, suffix: str = "") -> dict[tuple[str, str], float]:
     """Все точечные метрики {(метод, метрика): значение}."""
-    flat = double_center(target).ravel()
-    centered = {name: double_center(matrix).ravel() for name, matrix in scores.items() if name != "load"}
+    raw, flat = unit_ranks(target.ravel()), unit_ranks(double_center(target).ravel())
+    centered = {name: unit_ranks(double_center(matrix).ravel()) for name, matrix in scores.items() if name != "load"}
     out = {}
     for name, matrix in scores.items():
-        out[name, f"spearman_raw{suffix}"] = spearman(matrix.ravel(), target.ravel())
+        out[name, f"spearman_raw{suffix}"] = float(unit_ranks(matrix.ravel()) @ raw)
         if name in centered:
-            out[name, f"spearman_centered{suffix}"] = spearman(centered[name], flat)
+            out[name, f"spearman_centered{suffix}"] = float(centered[name] @ flat)
             if not name.startswith("domain_freq"):
-                out[name, f"partial_given_freq{suffix}"] = partial_spearman(centered[name], flat, centered["domain_freq"])
+                freq = centered["domain_freq"]
+                out[name, f"partial_given_freq{suffix}"] = partial(centered[name] @ flat, centered[name] @ freq, flat @ freq)
     for name in centered:
         if name != "sae":
             out["sae", f"diff_vs_{name}{suffix}"] = out["sae", f"spearman_centered{suffix}"] - out[name, f"spearman_centered{suffix}"]
     return out
 
 
-def evaluate(scores: dict[str, np.ndarray], run: dict[str, np.ndarray], seed: int = 21) -> list[dict]:
-    """Строки metrics.csv для одного слоя."""
+def evaluate(scores: dict[str, np.ndarray], run: dict[str, np.ndarray], seed: int = 21, store: list | None = None) -> list[dict]:
+    """Строки metrics.csv для одного слоя; в store добавляются (значения, bootstrap-выборки) для summary."""
     targets = {"": damage(run), "_routed": damage_per_routed(run)}
     point = {key: value for suffix, target in targets.items() for key, value in compare(scores, target, suffix).items()}
 
@@ -108,17 +121,19 @@ def evaluate(scores: dict[str, np.ndarray], run: dict[str, np.ndarray], seed: in
         for suffix, target in targets.items():
             for key, value in compare({name: m[pick] for name, m in scores.items()}, target[pick], suffix).items():
                 samples[key].append(value)
+    if store is not None:
+        store.append((point, samples))
     rows = []
     for (method, metric), value in point.items():
         low, high = np.nanpercentile(samples[method, metric], [2.5, 97.5])
         rows.append({"method": method, "metric": metric, "value": value, "ci_low": low, "ci_high": high})
 
-    flat = double_center(targets[""]).ravel()
+    flat = unit_ranks(double_center(targets[""]).ravel())
     for method, matrix in scores.items():
         if method == "load":
             continue
-        centered = double_center(matrix)
-        null = np.array([spearman(centered[rng.permutation(experts)].ravel(), flat) for _ in range(REPEATS)])
+        ranks = unit_ranks(double_center(matrix).ravel()).reshape(matrix.shape)  # перестановка строк ранги не меняет
+        null = np.array([ranks[rng.permutation(experts)].ravel() @ flat for _ in range(REPEATS)])
         p = (1 + (null >= point[method, "spearman_centered"]).sum()) / (1 + REPEATS)
         rows.append({"method": method, "metric": "p_random", "value": p, "ci_low": "", "ci_high": ""})
         if method == "sae":
@@ -127,6 +142,23 @@ def evaluate(scores: dict[str, np.ndarray], run: dict[str, np.ndarray], seed: in
     for name, values in reliability(run, seed).items():
         low, high = np.percentile(values, [2.5, 97.5])
         rows.append({"method": "D", "metric": name, "value": values.mean(), "ci_low": low, "ci_high": high})
+    return rows
+
+
+def summary(layers: list[tuple[dict, dict]], seed: int = 21) -> list[dict]:
+    """Среднее по слоям и разница поздней и ранней половины; слои идут по возрастанию."""
+    rng = np.random.default_rng(seed)
+    order = [rng.permutation(REPEATS) for _ in layers]  # эксперты разных слоёв независимы
+    half = len(layers) // 2
+    weights = {"mean": np.full(len(layers), 1 / len(layers)),
+               "late_minus_early": np.array([-1 / half] * half + [0] * (len(layers) - 2 * half) + [1 / half] * half)}
+    rows = []
+    for name, weight in weights.items():
+        for key in layers[0][0]:
+            draws = weight @ np.array([np.array(samples[key])[pick] for (_, samples), pick in zip(layers, order)])
+            low, high = np.nanpercentile(draws, [2.5, 97.5])
+            rows.append({"layer": name, "method": key[0], "metric": key[1], "value": float(weight @ [point[key] for point, _ in layers]),
+                         "ci_low": low, "ci_high": high})
     return rows
 
 
@@ -185,19 +217,28 @@ def main() -> None:
     parser.add_argument("--tag", required=True, help="например qwen_pilot")
     args = parser.parse_args()
 
-    damages, metrics = [], []
+    damages, metrics, store = [], [], []
     for path in sorted(args.runs.glob("layer_??.npz")):
         layer = int(path.stem[-2:])
         with np.load(path) as z:
             run = {key: z[key] for key in z.files}
         if np.isnan(run["loss_ablated"]).any():
             raise ValueError(f"{path}: удалены не все эксперты, сначала закончи causal.ablate")
-        rows = evaluate(read_scores(args.scores, layer), run)
+        rows = evaluate(read_scores(args.scores, layer), run, store=store)
         report(layer, rows)
         damages += damage_rows(args.model, layer, run)
         metrics += [{"model": args.model, "layer": layer, **row} for row in rows]
     if not metrics:
         raise FileNotFoundError(f"{args.runs}: нет layer_LL.npz")
+    if len(store) > 1:
+        overall = summary(store)
+        metrics += [{"model": args.model, **row} for row in overall]
+        print("\nПо всем слоям                              среднее         поздние минус ранние")
+        value = {(row["layer"], row["method"], row["metric"]): "{value:+.2f} [{ci_low:+.2f}, {ci_high:+.2f}]".format(**row) for row in overall}
+        for method, metric in [(m, "spearman_centered") for m in ("domain_freq", "sae", "sae_top100", "hidden")] + [
+                ("sae", "diff_vs_domain_freq"), ("sae", "diff_vs_hidden"), ("sae", "partial_given_freq"), ("sae_top100", "partial_given_freq")]:
+            if ("mean", method, metric) in value:
+                print(f"{method + ' ' + metric:<32}{value['mean', method, metric]:>22}{value['late_minus_early', method, metric]:>25}")
     write_csv(args.out / f"damage_{args.tag}.csv", damages)
     write_csv(args.out / f"metrics_{args.tag}.csv", metrics)
 

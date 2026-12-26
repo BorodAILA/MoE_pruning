@@ -8,7 +8,7 @@ from scipy.stats import rankdata, spearmanr
 from causal import metrics
 from causal.collect import write_csv
 from causal.data import DOMAINS
-from causal.metrics import compare, damage, damage_per_routed, damage_rows, evaluate, partial_spearman, reliability, spearman
+from causal.metrics import compare, damage, damage_per_routed, damage_rows, evaluate, partial_spearman, reliability, spearman, summary
 from causal.predict import double_center
 
 E, D, PER_DOMAIN = 30, len(DOMAINS), 40
@@ -84,6 +84,23 @@ def test_duplicate_of_frequency_adds_nothing():
     scores["domain_freq"] = scores["sae"] + np.random.default_rng(5).normal(size=truth.shape) * 1e-6
     out = compare(scores, damage(run))
     assert abs(out["sae", "diff_vs_domain_freq"]) < 1e-3
+
+
+def test_summary_over_layers():
+    store = []
+    for noise, seed in [(1.0, 1), (1.0, 2), (0.001, 3), (0.001, 4)]:
+        truth, run = simulate(noise, seed)
+        evaluate(make_scores(truth), run, store=store)
+    rows = {(r["layer"], r["method"], r["metric"]): r for r in summary(store)}
+    key = ("sae", "spearman_centered")
+    each = [point[key] for point, _ in store]
+    mean, late = rows[("mean", *key)], rows[("late_minus_early", *key)]
+    assert mean["value"] == pytest.approx(np.mean(each))
+    assert late["value"] == pytest.approx(np.mean(each[2:]) - np.mean(each[:2]))
+    assert mean["ci_low"] < mean["value"] < mean["ci_high"]
+    assert late["ci_low"] > 0  # в «ранних» слоях ущерб зашумлён
+    width = np.mean([np.ptp(np.percentile(samples[key], [2.5, 97.5])) for _, samples in store])
+    assert mean["ci_high"] - mean["ci_low"] < width
 
 
 def test_command(tmp_path, monkeypatch, capsys):
