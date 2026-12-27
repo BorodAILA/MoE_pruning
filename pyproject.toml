@@ -16,6 +16,7 @@ dependencies = [
     "datasets>=3",
     "zstandard",
     "safetensors",
+    "accelerate",
     "huggingface_hub",
     "tqdm",
     "scikit-learn",

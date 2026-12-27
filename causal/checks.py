@@ -25,7 +25,7 @@ from causal.collect import batches, collect_split, load_model, parse_layers
 from causal.data import load_split
 from causal.models import SPECS, RouterTap, sae_layer, window_losses
 from causal.runinfo import save_run_info
-from causal.sae import TopKSae
+from causal.sae import load_sae
 
 
 class ActualRouting:
@@ -152,7 +152,7 @@ def main() -> None:
     spec = SPECS[args.model]
     layers = args.layers or list(spec.routers)
     data = load_split(args.data, "pilot", args.windows)
-    saes = [TopKSae.load(args.sae / f"layers.{sae_layer(layer)}", device) for layer in layers]
+    saes = [load_sae(args.sae, sae_layer(layer), device) for layer in layers]
     model = load_model(spec.model_id, device)
 
     report = check_identity(model, layers, data, args.batch_size, device)

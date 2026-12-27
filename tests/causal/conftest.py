@@ -18,8 +18,9 @@ def build(name: str):
     elif name == "olmoe":
         model = OlmoeForCausalLM(OlmoeConfig(**COMMON, intermediate_size=16, num_experts=12, num_experts_per_tok=5))
     else:
-        model = GptOssForCausalLM(GptOssConfig(**COMMON, head_dim=8, intermediate_size=16, num_local_experts=8,
-                                               num_experts_per_tok=4, layer_types=["full_attention"] * 3))
+        model = GptOssForCausalLM(GptOssConfig(**COMMON, head_dim=8, intermediate_size=32, num_local_experts=8,
+                                               num_experts_per_tok=4, sliding_window=8,
+                                               layer_types=["sliding_attention", "full_attention", "sliding_attention"]))
     return model.eval()
 
 

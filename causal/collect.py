@@ -33,7 +33,7 @@ from torch import Tensor
 from causal.data import DOMAINS, load_split
 from causal.models import SPECS, RouterTap, sae_layer
 from causal.runinfo import save_run_info
-from causal.sae import TopKSae
+from causal.sae import TopKSae, load_sae
 
 
 class SplitStats:
@@ -54,6 +54,7 @@ class SplitStats:
             self.hidden_cov = zeros(d_model, d_model)
             self.sae_sum = zeros(num_experts * num_latents)
             self.sae_sq = zeros(num_experts * num_latents)
+        self.overflow = zeros(1)  # токены, которым не хватило MAX_ACTIVE признаков (только SAE с порогом)
         # Для FVU группы [первые токены | остальные] x домены
         self.err = zeros(2 * num_domains)
         self.x_sq = zeros(2 * num_domains)
@@ -68,6 +69,8 @@ class SplitStats:
         every = valid.double()
         used = every if keep_first else every * ~first
 
+        if sae.threshold is not None:
+            self.overflow += ((acts > 0).all(1) * used).sum()
         group = domain + self.num_domains * (~first).long()
         self.err.index_add_(0, group, (x - sae.decode(acts, latents)).double().square().sum(1) * every)
         self.x_sq.index_add_(0, group, x64.square().sum(1) * every)
@@ -180,9 +183,17 @@ def parse_layers(text: str) -> list[int]:
 
 
 def load_model(model_id: str, device: str):
-    from transformers import AutoModelForCausalLM
+    from transformers import AutoConfig, AutoModelForCausalLM, Mxfp4Config
+    from transformers.models.gpt_oss.modeling_gpt_oss import GptOssExperts
 
-    return AutoModelForCausalLM.from_pretrained(model_id, dtype=torch.bfloat16).to(device).eval()
+    quantization = getattr(AutoConfig.from_pretrained(model_id), "quantization_config", None)
+    # gpt-oss хранится в MXFP4: разворачиваем в bf16, иначе нужны ядра triton
+    extra = {"quantization_config": Mxfp4Config(dequantize=True)} if quantization else {}
+    model = AutoModelForCausalLM.from_pretrained(model_id, dtype=torch.bfloat16, **extra).to(device).eval()
+    for module in model.modules():
+        if isinstance(module, GptOssExperts):
+            module.training = True  # цикл по выбранным экспертам; в режиме eval на GPU считаются все 32 для каждого токена
+    return model
 
 
 def main() -> None:
@@ -201,7 +212,7 @@ def main() -> None:
     spec = SPECS[args.model]
     layers = args.layers or list(spec.routers)
     started = time.time()
-    saes = [TopKSae.load(args.sae / f"layers.{sae_layer(layer)}", device) for layer in layers]
+    saes = [load_sae(args.sae, sae_layer(layer), device) for layer in layers]
     model = load_model(spec.model_id, device)
     taps = [RouterTap(model, layer) for layer in layers]
 
@@ -210,6 +221,13 @@ def main() -> None:
         print(f"Часть {split}, слои {layers}", flush=True)
         stats[split] = collect_split(model, taps, saes, load_split(args.data, split), split == "A", args.batch_size,
                                      args.keep_first_token, log=lambda message: print(message, flush=True))
+
+    for layer, stat in zip(layers, stats["A"]):
+        share = float(stat.overflow / stat.domain_n.sum())
+        if share > 0:
+            print(f"слой {layer}: у {share:.2%} токенов активных признаков SAE не меньше предела", flush=True)
+        if share > 0.01:
+            raise RuntimeError("Слишком много токенов упёрлись в MAX_ACTIVE, увеличь его в causal/sae.py")
 
     args.out.mkdir(parents=True, exist_ok=True)
     rows = []
