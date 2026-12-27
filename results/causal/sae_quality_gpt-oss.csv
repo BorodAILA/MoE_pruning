@@ -1,0 +1,91 @@
+model,layer,sae,split,domain,fvu,fvu_no_first,n_tokens
+gpt-oss,4,layers.3,A,all,0.0927,0.0924,5001027
+gpt-oss,4,layers.3,A,Github,0.1170,0.1167,625355
+gpt-oss,4,layers.3,A,DM Mathematics,0.0931,0.0928,625152
+gpt-oss,4,layers.3,A,ArXiv,0.1186,0.1184,625213
+gpt-oss,4,layers.3,A,PubMed Abstracts,0.0918,0.0916,625084
+gpt-oss,4,layers.3,A,FreeLaw,0.0849,0.0847,625021
+gpt-oss,4,layers.3,A,Wikipedia (en),0.0884,0.0882,625107
+gpt-oss,4,layers.3,A,HackerNews,0.0848,0.0844,625069
+gpt-oss,4,layers.3,A,StackExchange,0.0891,0.0889,625026
+gpt-oss,4,layers.3,B,all,0.0926,0.0923,1601815
+gpt-oss,4,layers.3,B,Github,0.1176,0.1173,200087
+gpt-oss,4,layers.3,B,DM Mathematics,0.0932,0.0929,200192
+gpt-oss,4,layers.3,B,ArXiv,0.1198,0.1196,200253
+gpt-oss,4,layers.3,B,PubMed Abstracts,0.0910,0.0907,200099
+gpt-oss,4,layers.3,B,FreeLaw,0.0847,0.0844,200452
+gpt-oss,4,layers.3,B,Wikipedia (en),0.0878,0.0876,200295
+gpt-oss,4,layers.3,B,HackerNews,0.0842,0.0838,200417
+gpt-oss,4,layers.3,B,StackExchange,0.0889,0.0887,200020
+gpt-oss,8,layers.7,A,all,4.2502,0.1738,5001027
+gpt-oss,8,layers.7,A,Github,4.2476,0.2017,625355
+gpt-oss,8,layers.7,A,DM Mathematics,4.2770,0.1915,625152
+gpt-oss,8,layers.7,A,ArXiv,4.1914,0.2119,625213
+gpt-oss,8,layers.7,A,PubMed Abstracts,4.2797,0.1733,625084
+gpt-oss,8,layers.7,A,FreeLaw,4.2107,0.1636,625021
+gpt-oss,8,layers.7,A,Wikipedia (en),4.2490,0.1704,625107
+gpt-oss,8,layers.7,A,HackerNews,4.2805,0.1663,625069
+gpt-oss,8,layers.7,A,StackExchange,4.3011,0.1785,625026
+gpt-oss,8,layers.7,B,all,4.2489,0.1736,1601815
+gpt-oss,8,layers.7,B,Github,4.2446,0.2030,200087
+gpt-oss,8,layers.7,B,DM Mathematics,4.2770,0.1914,200192
+gpt-oss,8,layers.7,B,ArXiv,4.1910,0.2123,200253
+gpt-oss,8,layers.7,B,PubMed Abstracts,4.2797,0.1721,200099
+gpt-oss,8,layers.7,B,FreeLaw,4.2081,0.1629,200452
+gpt-oss,8,layers.7,B,Wikipedia (en),4.2411,0.1700,200295
+gpt-oss,8,layers.7,B,HackerNews,4.2817,0.1663,200417
+gpt-oss,8,layers.7,B,StackExchange,4.3022,0.1779,200020
+gpt-oss,12,layers.11,A,all,2.8117,0.2752,5001027
+gpt-oss,12,layers.11,A,Github,2.8003,0.3163,625355
+gpt-oss,12,layers.11,A,DM Mathematics,2.8086,0.3006,625152
+gpt-oss,12,layers.11,A,ArXiv,2.7293,0.3348,625213
+gpt-oss,12,layers.11,A,PubMed Abstracts,2.9158,0.2782,625084
+gpt-oss,12,layers.11,A,FreeLaw,2.7454,0.2552,625021
+gpt-oss,12,layers.11,A,Wikipedia (en),2.8437,0.2678,625107
+gpt-oss,12,layers.11,A,HackerNews,2.8932,0.2716,625069
+gpt-oss,12,layers.11,A,StackExchange,2.8398,0.2878,625026
+gpt-oss,12,layers.11,B,all,2.8091,0.2749,1601815
+gpt-oss,12,layers.11,B,Github,2.7935,0.3192,200087
+gpt-oss,12,layers.11,B,DM Mathematics,2.8086,0.3003,200192
+gpt-oss,12,layers.11,B,ArXiv,2.7265,0.3340,200253
+gpt-oss,12,layers.11,B,PubMed Abstracts,2.9206,0.2764,200099
+gpt-oss,12,layers.11,B,FreeLaw,2.7430,0.2543,200452
+gpt-oss,12,layers.11,B,Wikipedia (en),2.8291,0.2665,200295
+gpt-oss,12,layers.11,B,HackerNews,2.8909,0.2720,200417
+gpt-oss,12,layers.11,B,StackExchange,2.8417,0.2869,200020
+gpt-oss,16,layers.15,A,all,1.9015,0.3637,5001027
+gpt-oss,16,layers.15,A,Github,1.9230,0.4354,625355
+gpt-oss,16,layers.15,A,DM Mathematics,1.8845,0.4090,625152
+gpt-oss,16,layers.15,A,ArXiv,1.7755,0.4262,625213
+gpt-oss,16,layers.15,A,PubMed Abstracts,2.1358,0.3675,625084
+gpt-oss,16,layers.15,A,FreeLaw,1.7632,0.3366,625021
+gpt-oss,16,layers.15,A,Wikipedia (en),1.9753,0.3546,625107
+gpt-oss,16,layers.15,A,HackerNews,1.9879,0.3389,625069
+gpt-oss,16,layers.15,A,StackExchange,1.9462,0.3764,625026
+gpt-oss,16,layers.15,B,all,1.8970,0.3634,1601815
+gpt-oss,16,layers.15,B,Github,1.9074,0.4372,200087
+gpt-oss,16,layers.15,B,DM Mathematics,1.8836,0.4089,200192
+gpt-oss,16,layers.15,B,ArXiv,1.7725,0.4245,200253
+gpt-oss,16,layers.15,B,PubMed Abstracts,2.1461,0.3652,200099
+gpt-oss,16,layers.15,B,FreeLaw,1.7603,0.3362,200452
+gpt-oss,16,layers.15,B,Wikipedia (en),1.9525,0.3539,200295
+gpt-oss,16,layers.15,B,HackerNews,1.9827,0.3388,200417
+gpt-oss,16,layers.15,B,StackExchange,1.9472,0.3761,200020
+gpt-oss,20,layers.19,A,all,0.2588,0.2584,5001027
+gpt-oss,20,layers.19,A,Github,0.3267,0.3262,625355
+gpt-oss,20,layers.19,A,DM Mathematics,0.3224,0.3221,625152
+gpt-oss,20,layers.19,A,ArXiv,0.3117,0.3114,625213
+gpt-oss,20,layers.19,A,PubMed Abstracts,0.2638,0.2634,625084
+gpt-oss,20,layers.19,A,FreeLaw,0.2340,0.2336,625021
+gpt-oss,20,layers.19,A,Wikipedia (en),0.2432,0.2427,625107
+gpt-oss,20,layers.19,A,HackerNews,0.2237,0.2230,625069
+gpt-oss,20,layers.19,A,StackExchange,0.2632,0.2628,625026
+gpt-oss,20,layers.19,B,all,0.2588,0.2583,1601815
+gpt-oss,20,layers.19,B,Github,0.3282,0.3277,200087
+gpt-oss,20,layers.19,B,DM Mathematics,0.3242,0.3239,200192
+gpt-oss,20,layers.19,B,ArXiv,0.3106,0.3103,200253
+gpt-oss,20,layers.19,B,PubMed Abstracts,0.2614,0.2609,200099
+gpt-oss,20,layers.19,B,FreeLaw,0.2333,0.2329,200452
+gpt-oss,20,layers.19,B,Wikipedia (en),0.2419,0.2414,200295
+gpt-oss,20,layers.19,B,HackerNews,0.2236,0.2229,200417
+gpt-oss,20,layers.19,B,StackExchange,0.2630,0.2626,200020
