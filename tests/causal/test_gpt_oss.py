@@ -109,3 +109,59 @@ def test_old_format_is_found_too(tmp_path):
     (tmp_path / "layers.3" / "cfg.json").write_text(json.dumps({"activation": "topk", "k": 2}))
     sae = load_sae(tmp_path, 3, "cpu")
     assert isinstance(sae, TopKSae) and sae.threshold is None and sae.k == 2
+
+
+def test_diagnose(tmp_path, monkeypatch, capsys):
+    """Диагностика целиком на крошечной модели; loss и FVU сверяются с прямым подсчётом."""
+    import sys
+    from types import SimpleNamespace
+
+    import numpy as np
+    import transformers
+
+    from causal import diagnose
+    from causal.data import DOMAINS, SPLITS, load_split, save_splits
+    from causal.models import SPECS, ModelSpec
+
+    rng, windows, docs = np.random.default_rng(21), [], []
+    for domain in DOMAINS:
+        for split in SPLITS:
+            for _ in range(2):
+                windows.append(rng.integers(0, 97, size=rng.integers(6, 20)).tolist())
+                docs.append({"domain": domain, "split": split})
+    save_splits(tmp_path / "windows", windows, docs, 20)
+    folder = tmp_path / "sae" / "resid_post_layer_0" / "trainer_0"
+    folder.mkdir(parents=True)
+    generator = torch.Generator().manual_seed(1)
+    torch.save({"encoder.weight": torch.randn(700, 32, generator=generator), "encoder.bias": torch.zeros(700), "b_dec": torch.zeros(32),
+                "decoder.weight": torch.randn(32, 700, generator=generator) / 50, "k": torch.tensor(9), "threshold": torch.tensor(1.0)}, folder / "ae.pt")
+    (folder / "config.json").write_text(json.dumps({"trainer": {"dict_class": "BatchTopKSAE", "k": 9, "dict_size": 700}}))
+
+    class Tokenizer:
+        bos_token, bos_token_id = "<s>", 96
+        def __call__(self, text, add_special_tokens): return {"input_ids": [ord(c) % 90 for c in text]}  # noqa: E704
+        def decode(self, ids): return str(ids)  # noqa: E704
+
+    model = build("gpt-oss")
+    monkeypatch.setenv("TORCH_DEVICE", "cpu")
+    monkeypatch.setitem(SPECS, "gpt-oss", ModelSpec("tiny", (1,)))
+    monkeypatch.setattr(diagnose, "load_model", lambda *_: model)
+    monkeypatch.setattr(transformers, "AutoTokenizer", SimpleNamespace(from_pretrained=lambda _: Tokenizer()))
+    monkeypatch.setattr(sys, "argv", ["prog", "--data", str(tmp_path / "windows"), "--sae", str(tmp_path / "sae"), "--out", str(tmp_path / "out"),
+                                      "--batch-size", "5"])
+    diagnose.main()
+    assert "===== bos: loss" in capsys.readouterr().out
+
+    data = load_split(tmp_path / "windows", "pilot")
+    for name, shift in (("plain", 0), ("bos", 1)):
+        saved = np.load(tmp_path / f"out/tokens_{name}.npz")
+        assert len(saved["token"]) == data["length"].sum() + shift * len(data["length"])
+        ids = torch.from_numpy(data["input_ids"][0][: data["length"][0]]).long()  # самое длинное окно идёт первым
+        ids = torch.cat([torch.tensor([96] * shift, dtype=torch.long), ids])[None]
+        out = model(input_ids=ids, output_hidden_states=True)
+        nll = -out.logits[0, :-1].log_softmax(-1)[torch.arange(ids.shape[1] - 1), ids[0, 1:]]
+        np.testing.assert_allclose(saved["loss"][1 : ids.shape[1]], nll.detach().numpy(), rtol=1e-4)
+        sae = load_sae(tmp_path / "sae", 0, "cpu")
+        for row, state in enumerate((0, 1, 2)):
+            x = out.hidden_states[state][0].detach()
+            np.testing.assert_allclose(saved["error_1"][row, : ids.shape[1]], (x - sae.decode(*sae.encode(x))).square().sum(1).numpy(), rtol=1e-3)
