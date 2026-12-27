@@ -2,7 +2,7 @@
 
   routing   номера экспертов совпадают с реальным выбором модели на 100% токенов
   hidden    вход слоя L совпадает с hidden_states[L] (на нём обучен SAE L-1)
-  fvu       FVU каждого SAE не выше 0.5
+  fvu       FVU каждого SAE не выше 0.5; токенов с огромной нормой (huge) не больше одного на тысячу
   identity  маска без удалённых экспертов даёт тот же loss
   ablation  удалённый эксперт не выбран ни разу
 
@@ -159,10 +159,11 @@ def main() -> None:
     taps = [RouterTap(model, layer) for layer in layers]
     report |= check_routing(model, taps, data, args.batch_size, device)
     report |= check_ablation(model, taps, data, args.batch_size, device)
-    stats = collect_split(model, taps, saes, data, False, args.batch_size)
-    fvu = {tap.layer: {"fvu": round(stat.fvu()[0], 4), "fvu_no_first": round(stat.fvu(with_first=False)[0], 4)}
+    stats = collect_split(model, taps, saes, data, False, args.batch_size, max_norm=spec.max_norm)
+    fvu = {tap.layer: {"fvu": round(stat.fvu()[0], 4), "fvu_no_first": round(stat.fvu(with_first=False)[0], 4), "huge": int(stat.huge)}
            for tap, stat in zip(taps, stats)}
-    report["fvu"] = {"ok": all(value["fvu_no_first"] <= 0.5 for value in fvu.values()), "layers": fvu}
+    tokens = int(data["length"].sum())
+    report["fvu"] = {"ok": all(value["fvu_no_first"] <= 0.5 and value["huge"] <= tokens / 1000 for value in fvu.values()), "layers": fvu}
 
     save_run_info(args.out, args)
     (args.out / "checks.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")

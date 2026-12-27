@@ -13,7 +13,8 @@
 Каждый токен учтён у всех top-k экспертов, поэтому сумма по экспертам / top_k = сумма по токенам.
 Паддинг не учитывается. Первый токен окна в профили не входит: у него нет loss, а аномально большая
 норма, обычная для первой позиции, сместила бы средние (--keep-first-token возвращает его).
-FVU считается в обоих вариантах.
+Если у модели задан max_norm, так же исключаются и другие токены с огромной нормой, в каждом слое свои.
+FVU считается в обоих вариантах: со всеми токенами (fvu) и без исключённых (fvu_no_first).
 """
 
 from __future__ import annotations
@@ -39,12 +40,13 @@ from causal.sae import TopKSae, load_sae
 class SplitStats:
     """Накопители одного слоя на одной части данных. Без операций, зависящих от значений."""
 
-    def __init__(self, num_experts: int, num_domains: int, d_model: int, num_latents: int, device, per_expert: bool):
+    def __init__(self, num_experts: int, num_domains: int, d_model: int, num_latents: int, device, per_expert: bool,
+                 max_norm: float | None = None):
         def zeros(*shape: int) -> Tensor:
             return torch.zeros(*shape, dtype=torch.float64, device=device)
 
         self.num_experts, self.num_domains, self.num_latents = num_experts, num_domains, num_latents
-        self.per_expert = per_expert
+        self.per_expert, self.max_norm = per_expert, max_norm
         self.count = zeros(num_experts * num_domains)
         self.domain_n = zeros(num_domains)
         self.domain_hidden = zeros(num_domains, d_model)
@@ -55,7 +57,8 @@ class SplitStats:
             self.sae_sum = zeros(num_experts * num_latents)
             self.sae_sq = zeros(num_experts * num_latents)
         self.overflow = zeros(1)  # токены, которым не хватило MAX_ACTIVE признаков (только SAE с порогом)
-        # Для FVU группы [первые токены | остальные] x домены
+        self.huge = zeros(1)  # не первые токены с огромной нормой
+        # Для FVU группы [первые токены и огромные | остальные] x домены
         self.err = zeros(2 * num_domains)
         self.x_sq = zeros(2 * num_domains)
         self.x_n = zeros(2 * num_domains)
@@ -67,11 +70,17 @@ class SplitStats:
         acts, latents = sae.encode(x)
         x64 = x.double()
         every = valid.double()
+        odd = first
         used = every if keep_first else every * ~first
+        if self.max_norm is not None:
+            norm = x.norm(dim=1)
+            huge = norm > self.max_norm * norm.where(valid & ~first, float("nan")).nanmedian()
+            self.huge += (huge & valid & ~first).sum()
+            odd, used = first | huge, used * ~(huge & ~first)
 
         if sae.threshold is not None:
             self.overflow += ((acts > 0).all(1) * used).sum()
-        group = domain + self.num_domains * (~first).long()
+        group = domain + self.num_domains * (~odd).long()
         self.err.index_add_(0, group, (x - sae.decode(acts, latents)).double().square().sum(1) * every)
         self.x_sq.index_add_(0, group, x64.square().sum(1) * every)
         self.x_n.index_add_(0, group, every)
@@ -133,9 +142,9 @@ def batches(data: dict[str, np.ndarray], batch_size: int, device) -> Iterator[tu
 
 @torch.no_grad()
 def collect_split(model, taps: list[RouterTap], saes: list[TopKSae], data: dict, per_expert: bool, batch_size: int,
-                  keep_first: bool = False, chunk: int = 4096, log=lambda message: None) -> list[SplitStats]:
+                  keep_first: bool = False, chunk: int = 4096, log=lambda message: None, max_norm: float | None = None) -> list[SplitStats]:
     device = saes[0].w_enc.device
-    stats = [SplitStats(tap.num_experts, len(DOMAINS), sae.b_dec.shape[0], sae.num_latents, device, per_expert)
+    stats = [SplitStats(tap.num_experts, len(DOMAINS), sae.b_dec.shape[0], sae.num_latents, device, per_expert, max_norm)
              for tap, sae in zip(taps, saes)]
     total, done, started = int(data["length"].sum()), 0, time.time()
     for step, (ids, mask, domain) in enumerate(batches(data, batch_size, device)):
@@ -220,7 +229,10 @@ def main() -> None:
     for split in ("A", "B"):
         print(f"Часть {split}, слои {layers}", flush=True)
         stats[split] = collect_split(model, taps, saes, load_split(args.data, split), split == "A", args.batch_size,
-                                     args.keep_first_token, log=lambda message: print(message, flush=True))
+                                     args.keep_first_token, log=lambda message: print(message, flush=True), max_norm=spec.max_norm)
+        if spec.max_norm is not None:
+            print("Токенов с огромной нормой, кроме первых: " +
+                  ", ".join(f"слой {layer} — {int(stat.huge)}" for layer, stat in zip(layers, stats[split])), flush=True)
 
     for layer, stat in zip(layers, stats["A"]):
         share = float(stat.overflow / stat.domain_n.sum())

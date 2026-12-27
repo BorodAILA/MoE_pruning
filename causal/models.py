@@ -17,16 +17,22 @@ from torch import Tensor, nn
 
 @dataclass(frozen=True)
 class ModelSpec:
-    """Модель и слои роутеров (нумерация с нуля). SAE слоя L обучен на выходе слоя L-1."""
+    """Модель и слои роутеров (нумерация с нуля). SAE слоя L обучен на выходе слоя L-1.
+
+    max_norm: токены, у которых норма активации больше max_norm медиан, не входят в профили этого слоя.
+    """
 
     model_id: str
     routers: tuple[int, ...]
+    max_norm: float | None = None
 
 
 SPECS = {
     "qwen": ModelSpec("Qwen/Qwen1.5-MoE-A2.7B", (14, 18, 21, 23)),
     "olmoe": ModelSpec("allenai/OLMoE-1B-7B-0125", (3, 7, 11, 15)),
-    "gpt-oss": ModelSpec("openai/gpt-oss-20b", (4, 8, 12, 16, 20)),
+    # Огромная норма обычно только у первого токена окна, но у gpt-oss изредка переходит на второй. SAE таких не видел:
+    # авторы убирали из обучения первую позицию. У остальных токенов норма не больше 2 медиан, у этих — от 14
+    "gpt-oss": ModelSpec("openai/gpt-oss-20b", (4, 8, 12, 16, 20), max_norm=10),
 }
 
 

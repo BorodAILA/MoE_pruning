@@ -99,10 +99,35 @@ def test_fvu_against_definition():
         assert fvu == pytest.approx(expected.item(), rel=1e-4)
 
 
+@pytest.mark.parametrize("keep_first", [False, True])
+def test_huge_tokens_are_left_out(keep_first):
+    """Результат обязан совпасть с тем, что было бы, если огромных токенов нет вовсе."""
+    generator, n, experts = torch.Generator().manual_seed(5), 60, 6
+    x = torch.randn(n, D_MODEL, generator=generator)
+    first, valid = torch.arange(n) % 10 == 0, torch.arange(n) < 55
+    huge = torch.zeros(n, dtype=torch.bool)
+    huge[[11, 37]] = True
+    x[huge | first] *= 60
+    x[57] *= 1e6  # паддинг не должен влиять ни на медиану, ни на счётчик
+    selected, domain = torch.rand(n, experts, generator=generator).topk(2).indices, torch.arange(n) % len(DOMAINS)
+
+    def collect(keep, max_norm):
+        stat = SplitStats(experts, len(DOMAINS), D_MODEL, F_LATENTS, "cpu", True, max_norm)
+        stat.add(x[keep], selected[keep], domain[keep], valid[keep], first[keep], make_sae(), keep_first)
+        return stat
+
+    stat, clean, plain = collect(slice(None), 10), collect(~huge, None), collect(slice(None), None)
+    assert stat.huge.item() == 2 and plain.huge.item() == 0
+    for key, value in stat.tensors("A").items():
+        torch.testing.assert_close(value, clean.tensors("A")[key], msg=key)
+    assert stat.fvu(with_first=False) == pytest.approx(clean.fvu(with_first=False))
+    assert stat.fvu() == pytest.approx(plain.fvu())  # полный FVU ничего не прячет
+
+
 def test_real_shapes_on_meta():
     """Размеры Qwen1.5-MoE и её SAE: 60 экспертов, 65536 признаков."""
     n, sae = 4096, make_sae("meta", latents=65536, d=2048, k=100)
-    stat = SplitStats(60, len(DOMAINS), 2048, 65536, "meta", True)
+    stat = SplitStats(60, len(DOMAINS), 2048, 65536, "meta", True, max_norm=10)
     flag = torch.empty(n, dtype=torch.bool, device="meta")
     index = torch.empty(n, dtype=torch.long, device="meta")
     x = torch.empty(n, 2048, dtype=torch.bfloat16, device="meta")
