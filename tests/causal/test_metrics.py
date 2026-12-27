@@ -152,3 +152,21 @@ def test_command_joins_folders(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, "argv", argv[:-1])
     with pytest.raises(ValueError, match="слой 13"):
         metrics.main()
+
+
+def test_partial_many():
+    from causal.robustness import partial_many
+
+    def sample(seed):
+        rng = np.random.default_rng(seed)
+        z, w = rng.normal(size=480), rng.normal(size=480)
+        return [metrics.unit_ranks(v) for v in (z + w + rng.normal(size=480), z + w + rng.normal(size=480), z, w)]
+
+    x, y, z, w = sample(0)
+    assert partial_many(x, y, [z]) == pytest.approx(metrics.partial(x @ y, x @ z, y @ z))
+    draws = [sample(seed) for seed in range(100)]
+    linear = np.mean([partial_many(x, y, [z, w]) for x, y, z, w in draws])
+    cubic = np.mean([partial_many(x, y, [z, w], 3) for x, y, z, w in draws])
+    assert linear > 0.04  # линейный контроль в рангах завышает: связи x и y помимо z и w здесь нет
+    assert abs(cubic) < 0.02
+    assert np.mean([partial_many(x, y, [z], 3) for x, y, z, _ in draws]) > 0.3  # настоящий вклад w не теряется
