@@ -52,7 +52,7 @@ FLOOR = {"gsm8k": 0.5, "finqa_custom": 0.1}
 BATCH = {"gsm8k": 64, "finqa_custom": 16}  # не больше
 MEMORY = {"gsm8k": 0.5, "finqa_custom": 2.2}  # ГБ на один вопрос в батче, с запасом; карта общая, поэтому батч зависит от свободной памяти
 # Порядок запуска: сначала то, без чего нельзя сделать вывод
-METHODS = ("none", "load", "domain_freq", "sae", "random_21", "random_3", "random_7", "domain_freq_p")
+METHODS = ("none", "load", "domain_freq", "sae", "domain_freq_p", "random_21", "random_3", "random_7")
 SEEDS = (21, 3, 7)
 EXAMPLES = 200
 FEWSHOT = 5
