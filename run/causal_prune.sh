@@ -3,8 +3,9 @@
 # Нужна статистика из run/causal_collect.sh. Готовые прогоны при повторном запуске пропускаются.
 #
 #   GPU=0 bash run/causal_prune.sh
+#   GPU=1 METHODS=load,sae bash run/causal_prune.sh      # часть методов; остальные — на другой карте той же командой
 #
-# Env: GPU — индекс карты, обязателен; RATIO; SAE — папка с layers.N; LIMIT — вопросов на задачу, для пробы; HF_HOME.
+# Env: GPU — индекс карты, обязателен; METHODS; RATIO; SAE — папка с layers.N; LIMIT — вопросов на задачу, для пробы; HF_HOME.
 set -euo pipefail
 export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
 cd "$(dirname "$0")/.."
@@ -20,5 +21,5 @@ until (( $(nvidia-smi -i "$GPU" --query-gpu=memory.free --format=csv,noheader,no
   echo "$(date +%T) на карте $GPU меньше 44 ГБ свободно, жду"; sleep 120
 done
 uv run --frozen --extra eval python -m causal.prune --stats data/causal/qwen/stats --sae "$SAE" --ratio "$RATIO" \
-  --out "data/causal/qwen/prune_$RATIO${LIMIT:+_try_$LIMIT}" --results "results/causal${LIMIT:+/try}" ${LIMIT:+--limit "$LIMIT"}
+  --out "data/causal/qwen/prune_$RATIO${LIMIT:+_try_$LIMIT}" --results "results/causal${LIMIT:+/try}" ${LIMIT:+--limit "$LIMIT"} ${METHODS:+--methods "$METHODS"}
 echo "прунинг: всё посчитано"

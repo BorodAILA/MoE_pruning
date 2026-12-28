@@ -11,6 +11,7 @@
 
 Число удалённых экспертов в каждом слое у всех методов одинаковое. Задачи и метрики — lm-eval, 5 примеров в подсказке,
 полный test, конфиг FinQA из scoring/. Один прогон — один файл <задача>_<метод>.json, готовые не пересчитываются.
+Два процесса на разных картах могут делить работу: у них общая папка --out и разные --methods.
 
   pruning_plans_<tag>.csv     кого удаляет каждый метод
   pruning_<tag>.csv           качество каждого прогона
@@ -45,7 +46,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TASK_DIR = ROOT / "scoring" / "base_tasks" / "dataset_configs"
 TASKS = ("finqa_custom", "gsm8k")
 # Главная метрика задачи (имя в lm-eval, фильтр ответа); остальные тоже сохраняются
-MAIN = {"gsm8k": ("exact_match", "strict-match"), "finqa_custom": ("number_match", "none")}
+MAIN = {"gsm8k": ("exact_match", "flexible-extract"), "finqa_custom": ("number_match", "none")}
 # Старые результаты без удаления — 0.6149 и 0.1534. Если модель намного хуже, сломан сам замер, и считать дальше незачем
 FLOOR = {"gsm8k": 0.5, "finqa_custom": 0.1}
 BATCH = {"gsm8k": 64, "finqa_custom": 16}  # не больше
@@ -181,7 +182,7 @@ def run_task(model, tokenizer, task: str, plan: dict[int, list[int]], limit: int
 
     with ExitStack() as stack:
         for layer, experts in plan.items():
-            tap = RouterTap(model, layer)
+            tap = RouterTap(model, layer, keep_hidden=False)
             stack.callback(tap.close)
             stack.enter_context(tap.ablate(experts))
             for expert in experts:
@@ -214,6 +215,12 @@ def check_floor(task: str, run: dict) -> None:
     value = np.mean(list(run["scores"][",".join(MAIN[task])].values()))
     if value < FLOOR[task]:
         raise RuntimeError(f"{task}: без удаления всего {value:.3f}, ожидалось не меньше {FLOOR[task]}")
+
+
+def load_runs(folder: Path) -> dict[tuple[str, str], dict]:
+    """Все готовые прогоны, в том числе другого процесса."""
+    paths = {(task, method): folder / f"{task}_{method}.json" for method in METHODS for task in TASKS}
+    return {key: json.loads(path.read_text(encoding="utf-8")) for key, path in paths.items() if path.exists()}
 
 
 def bootstrap(values: np.ndarray, seed: int = 21) -> np.ndarray:
@@ -270,8 +277,11 @@ def main() -> None:
     parser.add_argument("--layers", type=parse_layers, default=parse_layers("13-23"))
     parser.add_argument("--ratio", type=float, default=0.3)
     parser.add_argument("--limit", type=int, help="вопросов на задачу, только для пробы")
+    parser.add_argument("--methods", type=lambda text: text.split(","), default=list(METHODS), help="какие методы считать, через запятую")
     args = parser.parse_args()
 
+    if unknown := set(args.methods) - set(METHODS):
+        parser.error(f"нет таких методов: {sorted(unknown)}")
     device, model_id = os.environ.get("TORCH_DEVICE", "cuda:0"), SPECS[args.model].model_id
     tokenizer, model = AutoTokenizer.from_pretrained(model_id), load_model(model_id, device)
     tag, started = f"{args.model}_{round(args.ratio * 100)}", time.time()
@@ -293,19 +303,20 @@ def main() -> None:
         shared = np.mean([len(set(experts) & set(plans[task, "sae"][layer])) / len(experts) for layer, experts in plans[task, "domain_freq"].items()])
         print(f"{task}: sae и domain_freq удаляют {shared:.0%} одинаковых экспертов", flush=True)
 
-    runs, order = {}, [(task, method) for method in METHODS for task in TASKS]
+    order = [(task, method) for method in METHODS if method in args.methods for task in TASKS]
     for i, (task, method) in enumerate(order, 1):
         path = args.out / f"{task}_{method}.json"
-        if path.exists():
-            runs[task, method] = json.loads(path.read_text(encoding="utf-8"))
-            if method == "none" and not args.limit:
-                check_floor(task, runs[task, method])
-            continue
-        print(f"{time.strftime('%F %T')} прогон {i} из {len(order)}: {task}, {method}", flush=True)
-        runs[task, method] = run_task(model, tokenizer, task, plans[task, method], args.limit)
-        partial = path.with_suffix(".tmp")
-        partial.write_text(json.dumps({"task": task, "method": method, **runs[task, method]}, ensure_ascii=False), encoding="utf-8")
-        partial.replace(path)
+        if not path.exists():
+            print(f"{time.strftime('%F %T')} прогон {i} из {len(order)}: {task}, {method}", flush=True)
+            result = run_task(model, tokenizer, task, plans[task, method], args.limit)
+            partial = path.with_suffix(".tmp")
+            partial.write_text(json.dumps({"task": task, "method": method, **result}, ensure_ascii=False), encoding="utf-8")
+            partial.replace(path)
+        runs = load_runs(args.out)
+        if not args.limit:
+            for done, reference in runs:
+                if reference == "none":
+                    check_floor(done, runs[done, reference])
         rows, summary = summarize(runs, args.ratio, args.model)
         write_csv(args.results / f"pruning_{tag}.csv", rows)
         if summary:
@@ -314,13 +325,12 @@ def main() -> None:
             if (row["task"], row["method"]) == (task, method):
                 print(f"  {row['metric']}: {row['value']:.4f} [{row['ci_low']:.4f}, {row['ci_high']:.4f}], вопросов {row['n']}, {row['seconds'] / 60:.0f} мин", flush=True)
 
-        if method == "none" and not args.limit:
-            check_floor(task, runs[task, method])
-
-    save_run_info(args.out, args, seconds=round(time.time() - started),
+    save_run_info(args.out / f"info_{args.methods[0]}", args, seconds=round(time.time() - started),
                   peak_memory_gib=torch.cuda.max_memory_allocated() / 2**30 if device.startswith("cuda") else None)
+    runs = load_runs(args.out)
     rows, summary = summarize(runs, args.ratio, args.model)
-    print(f"\n{'разность':<34}" + "".join(f"{task:>28}" for task in (*TASKS, "mean")))
+    print(f"\nГотово прогонов: {len(runs)} из {len(METHODS) * len(TASKS)}")
+    print(f"{'разность':<34}" + "".join(f"{task:>28}" for task in (*TASKS, "mean")))
     cells = {(row["difference"], row["task"]): row for row in summary}
     for name in dict.fromkeys(row["difference"] for row in summary):
         print(f"{name:<34}" + "".join(f"{'{value:+.3f} [{ci_low:+.3f}, {ci_high:+.3f}]'.format(**cells[name, task]) if (name, task) in cells else '':>28}"

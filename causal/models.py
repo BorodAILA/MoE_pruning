@@ -51,7 +51,7 @@ class RouterTap:
       selected — выбранные эксперты, [batch * seq, top_k].
     """
 
-    def __init__(self, model: nn.Module, layer: int):
+    def __init__(self, model: nn.Module, layer: int, keep_hidden: bool = True):
         decoder_layer = model.model.layers[layer]
         block = decoder_layer.mlp
         self.layer = layer
@@ -73,10 +73,9 @@ class RouterTap:
         else:
             raise TypeError(f"Слой {layer}: не MoE-блок ({type(block).__name__})")
 
-        self._handles = [
-            decoder_layer.register_forward_pre_hook(self._on_layer_input),
-            self.router.register_forward_hook(hook),
-        ]
+        self._handles = [self.router.register_forward_hook(hook)]
+        if keep_hidden:  # на длинных подсказках вход каждого слоя — лишние полгигабайта
+            self._handles.append(decoder_layer.register_forward_pre_hook(self._on_layer_input))
 
     def _on_layer_input(self, _module, args):
         self.hidden = args[0]

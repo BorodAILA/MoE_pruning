@@ -108,13 +108,14 @@ def test_all_layers_are_ablated_at_once(batch):
     before = model(*batch).logits
     with ExitStack() as stack:
         for layer, removed in {1: [0, 5, 7], 2: [1, 2, 3]}.items():
-            tap = RouterTap(model, layer)
+            tap = RouterTap(model, layer, keep_hidden=False)
             stack.callback(tap.close)
             stack.enter_context(tap.ablate(removed))
             for expert in range(12):
                 handle = tap.block.experts[expert].register_forward_pre_hook(lambda _m, args, key=(layer, expert): called.append((key, len(args[0]))))
                 stack.callback(handle.remove)
         changed = model(*batch).logits
+        assert tap.hidden is None and tap.selected is not None
     seen = {key for key, tokens in called if tokens}
     assert not seen & {(1, 0), (1, 5), (1, 7), (2, 1), (2, 2), (2, 3)} and len(seen) > 6
     assert not torch.equal(before, changed) and torch.equal(before, model(*batch).logits)
@@ -151,8 +152,17 @@ def test_bootstrap_uses_the_same_questions():
     assert bootstrap(a).std() == pytest.approx(a.std() / np.sqrt(50), rel=0.1)
 
 
+def test_runs_of_both_workers_are_seen(tmp_path):
+    for name in ("gsm8k_none", "finqa_custom_sae", "gsm8k_random_3"):
+        (tmp_path / f"{name}.json").write_text(json.dumps({"name": name}))
+    (tmp_path / "gsm8k_load.tmp").write_text("{")  # другой процесс ещё пишет
+    (tmp_path / "plans.json").write_text("[]")
+    assert {key: run["name"] for key, run in prune.load_runs(tmp_path).items()} == {
+        ("gsm8k", "none"): "gsm8k_none", ("finqa_custom", "sae"): "finqa_custom_sae", ("gsm8k", "random_3"): "gsm8k_random_3"}
+
+
 def test_floor_and_finqa_metric():
-    run = lambda right: {"scores": {"exact_match,strict-match": {str(i): float(i < right) for i in range(100)}}}  # noqa: E731
+    run = lambda right: {"scores": {"exact_match,flexible-extract": {str(i): float(i < right) for i in range(100)}}}  # noqa: E731
     prune.check_floor("gsm8k", run(60))
     with pytest.raises(RuntimeError, match="без удаления"):
         prune.check_floor("gsm8k", run(30))
