@@ -29,13 +29,14 @@ if [[ -z "${LIMIT:-}" && "$RATIO" != 0.3 ]]; then
   done
 fi
 
-# Наименее загруженная за минуту карта, где всё это время было от 44 ГБ свободно; пусто, если такой нет
+# Наименее загруженная за минуту карта, где всё это время было от 44 ГБ свободно; пусто, если такой нет.
+# Карты с загрузкой выше 90% не берём: рядом с такой чужой задачей прогон шёл в 10-15 раз медленнее
 pick_card() {
   for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
     nvidia-smi --query-gpu=index,memory.free,utilization.gpu --format=csv,noheader,nounits
     sleep "${SAMPLE:-5}"
-  done | awk -F', *' '{ if (!($1 in low) || $2 < low[$1]) low[$1] = $2; load[$1] += $3 }
-    END { for (c in low) if (low[c] >= 44000 && (best == "" || load[c] < load[best] || (load[c] == load[best] && low[c] > low[best]))) best = c; print best }'
+  done | awk -F', *' '{ if (!($1 in low) || $2 < low[$1]) low[$1] = $2; load[$1] += $3; n[$1]++ }
+    END { for (c in low) if (low[c] >= 44000 && load[c] <= 90 * n[c] && (best == "" || load[c] < load[best] || (load[c] == load[best] && low[c] > low[best]))) best = c; print best }'
 }
 
 prune() {  # карта, методы через запятую (пусто — все)
@@ -49,7 +50,7 @@ if [[ "$GPU" == auto ]]; then
     if [[ -f "$OUT/finqa_custom_$method.json" && -f "$OUT/gsm8k_$method.json" ]]; then continue; fi
     for attempt in 1 2 3 4 5; do   # карту могут занять, пока грузится модель
       until card="$(pick_card)"; [[ -n "$card" ]]; do
-        echo "$(date '+%F %T') ни на одной карте нет 44 ГБ, жду"; sleep 60
+        echo "$(date '+%F %T') нет карты с 44 ГБ и загрузкой до 90%, жду"; sleep 60
       done
       echo "$(date '+%F %T') $method: карта $card"
       if prune "$card" "$method"; then continue 2; fi
