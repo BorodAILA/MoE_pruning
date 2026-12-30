@@ -5,9 +5,9 @@ load для всех доменов выбирает одних и тех же �
 
   layer_LL.npz                    loss каждого окна по каждому набору, слой целиком; готовый слой не пересчитывается
   selectivity_<tag>.csv           по строке на удаление
-  selectivity_summary_<tag>.csv   среднее по парам слой-домен и разности sae минус метод, на одних и тех же выборках
+  selectivity_summary_<tag>.csv   среднее по парам слой-домен и разности методов (PAIRS), на одних и тех же выборках
 
-Интервалы — bootstrap по документам, 1000 повторов, 95%. better_cells — в скольких парах слой-домен sae лучше метода.
+Интервалы — bootstrap по документам, 1000 повторов, 95%. better_cells — в скольких парах слой-домен первый метод разности лучше второго.
 """
 
 from __future__ import annotations
@@ -28,6 +28,7 @@ from causal.runinfo import save_run_info
 
 METHODS = ("load", "domain_freq", "domain_freq_p", "hidden", "sae")  # domain_freq_p — вне плана
 SEEDS = (21, 3, 7)
+PAIRS = [("sae", method) for method in (*METHODS[:-1], "random")] + [("domain_freq_p", method) for method in ("hidden", "sae", "random")]
 TARGETS = ("Github", "DM Mathematics", "PubMed Abstracts", "HackerNews")
 REMOVE = 6
 REPEATS = 1000
@@ -113,12 +114,11 @@ def summarize(layers: list[tuple[int, list[dict], dict[str, np.ndarray]]]) -> tu
         for method, (point, draws) in tables.items():
             low, high = np.percentile(draws.mean(0), [2.5, 97.5])
             summary.append({"method": method, "metric": name, "value": point.mean(), "ci_low": low, "ci_high": high, "better_cells": "", "cells": len(point)})
-        for method, (point, draws) in tables.items():
-            if method != "sae":
-                gap = tables["sae"][0] - point
-                low, high = np.percentile((tables["sae"][1] - draws).mean(0), [2.5, 97.5])
-                summary.append({"method": f"sae minus {method}", "metric": name, "value": gap.mean(), "ci_low": low, "ci_high": high,
-                                "better_cells": int((gap > 0).sum()), "cells": len(gap)})
+        for first, second in PAIRS:
+            gap = tables[first][0] - tables[second][0]
+            low, high = np.percentile((tables[first][1] - tables[second][1]).mean(0), [2.5, 97.5])
+            summary.append({"method": f"{first} minus {second}", "metric": name, "value": gap.mean(), "ci_low": low, "ci_high": high,
+                            "better_cells": int((gap > 0).sum()), "cells": len(gap)})
     return rows, summary
 
 
@@ -146,12 +146,12 @@ def main() -> None:
     tag = f"{args.model}_{args.split}"
     write_csv(args.results / f"selectivity_{tag}.csv", [{"model": args.model, **row} for row in rows])
     write_csv(args.results / f"selectivity_summary_{tag}.csv", [{"model": args.model, **row} for row in summary])
-    print(f"\n{'метод':<26}{'целевой домен':>28}{'остальные':>28}{'разность':>28}{'sae лучше':>12}")
+    print(f"\n{'метод':<26}{'целевой домен':>28}{'остальные':>28}{'разность':>28}{'первый лучше':>14}")
     show = {(row["method"], row["metric"]): row for row in summary}
     for method in dict.fromkeys(row["method"] for row in summary):
         cell = [show[method, name] for name in ("target", "other", "target_minus_other")]
         wins = f"{cell[2]['better_cells']} из {cell[2]['cells']}" if cell[2]["better_cells"] != "" else ""
-        print(f"{method:<26}" + "".join(f"{'{value:.4f} [{ci_low:.4f}, {ci_high:.4f}]'.format(**c):>28}" for c in cell) + f"{wins:>12}")
+        print(f"{method:<26}" + "".join(f"{'{value:.4f} [{ci_low:.4f}, {ci_high:.4f}]'.format(**c):>28}" for c in cell) + f"{wins:>14}")
 
 
 if __name__ == "__main__":

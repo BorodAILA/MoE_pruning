@@ -74,6 +74,15 @@ def test_tables_against_loops():
     gap = table["sae minus random", "target_minus_other"]
     assert gap["value"] == pytest.approx(0.04, abs=0.003)
     assert gap["ci_low"] > 0 and gap["better_cells"] == 8
+    # Разности p(e|d) считаются на тех же выборках: с sae — ровно обратный знак, с остальными — против прямого счёта
+    mirror, back = table["domain_freq_p minus sae", "target_minus_other"], table["sae minus domain_freq_p", "target_minus_other"]
+    assert (mirror["value"], mirror["ci_low"], mirror["ci_high"]) == pytest.approx((-back["value"], -back["ci_high"], -back["ci_low"]))
+    assert mirror["better_cells"] == 0
+    mean = lambda method: np.mean([np.subtract(*direct(run, i)) for _, _, run in layers for i, s in enumerate(sets) if s["method"] == method])  # noqa: E731
+    for other in ("hidden", "random"):
+        row = table[f"domain_freq_p minus {other}", "target_minus_other"]
+        assert row["value"] == pytest.approx(mean("domain_freq_p") - mean(other))
+        assert row["ci_low"] < row["value"] < row["ci_high"]
     none = table["load", "target_minus_other"]
     assert abs(none["value"]) < 0.003
 
