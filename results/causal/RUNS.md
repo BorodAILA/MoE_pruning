@@ -45,6 +45,33 @@
 Состояние на 30.12.2026: опыт 1 (все 11 слоёв вместо 4) и опыт 2 на Qwen закончены; опыт 1 на gpt-oss
 закончен; прунинг закончен на долях 0.2, 0.3 и 0.4.
 
+**Дополнение 30.12.2026.** По итогам всех опытов Фёдор решил добавить третью модель, OLMoE. Она должна показать, слабая связь на gpt-oss —
+особенность этой модели или общее правило. SAE для OLMoE лежат на W&B, без аккаунта они не скачиваются; можно ли их брать оттуда, ещё не решено.
+Запасной путь из плана — обучить SAE самим по рецепту RouterInterp.
+
+## Где что лежит на сервере
+
+Всё в `/home/jovyan/l.boroday/MoE_pruning`, пути ниже — от этой папки. В git лежат только таблицы и журналы из `results/causal`.
+
+| Что | Путь | Внутри |
+|---|---|---|
+| Итоговые таблицы, журнал, гипотезы | `results/causal/` | CSV, `RUNS.md`, `HYPOTHESES.md` |
+| Нарезка Pile, части A, B, C, pilot | `data/causal/{qwen,gpt-oss}/windows/` | `windows.npz` — токены, `docs.jsonl` — id документов |
+| Профили экспертов и доменов | `data/causal/{qwen,gpt-oss}/stats/` | `layer_LL.safetensors`: частоты выбора, суммы hidden state и SAE-активаций |
+| Ущерб от удаления по одному, Qwen | `data/causal/qwen/ablate_C/`, `ablate_C_rest/`, `ablate_pilot/` | `layer_LL.npz`: loss каждого окна до и после удаления каждого эксперта |
+| То же, gpt-oss | `data/causal/gpt-oss/ablate_C/` | то же |
+| Опыт 2, избирательность | `data/causal/qwen/selectivity_C/` | `layer_LL.npz`: loss окон для каждого набора, номера экспертов |
+| Опыт 4, прунинг | `data/causal/qwen/prune_0.2/`, `prune_0.3/`, `prune_0.4/` | `<задача>_<метод>.json`: ответ модели и оценка по каждому вопросу; `plans.json`: кого удаляли |
+| Замороженные предсказания gpt-oss | `data/causal/gpt-oss/frozen/` | CSV в том виде, в каком созданы на сервере |
+| Таблицы, как их создал сервер | `data/causal/{qwen,gpt-oss}/results_raw/` | те же CSV, что в `results/causal` |
+| Проверки раздела 6, диагностика SAE | `data/causal/{qwen,gpt-oss}/checks/`, `data/causal/gpt-oss/diagnose/` | `checks.json`, нормы токенов |
+| SAE gpt-oss | `data/causal/gpt-oss/sae/` | скачаны с Hugging Face, `andyrdt/saes-gpt-oss-20b` |
+| Логи всех запусков | `logs/` | текст |
+
+Параметры, commit и время каждого запуска — в `run_info.json` рядом с данными. Веса моделей и датасеты — в `/home/jovyan/l.boroday/.hf`.
+SAE Qwen свои не копировали: брали из `/home/jovyan/f.zakharov/.sae_moe_archive/archive/sae_trainig_2/checkpoints/Qwen1.5_SlimPajama_6B`, только чтение.
+Прунинг запускали из второго клона, `/home/jovyan/l.boroday/MoE_pruning_prune`; его `data` — ссылка на эту же папку.
+
 ## Отличия пилота от плана (согласованы с Фёдором)
 
 - Пилот шёл на отдельной части `pilot` (100k токенов на домен), а не на C: C осталась нетронутой до финального измерения

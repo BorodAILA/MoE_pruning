@@ -14,7 +14,7 @@ cd "$(dirname "$0")/.."
 MODEL="${MODEL:-qwen}"
 DATA="${DATA:-data/causal/$MODEL/windows}"
 [[ "$MODEL" == qwen ]] && SAE="${SAE:-$HOME/f.zakharov/.sae_moe_archive/archive/sae_trainig_2/checkpoints/Qwen1.5_SlimPajama_6B}"   # только чтение
-[[ "$MODEL" == gpt-oss ]] && SAE="${SAE:-data/causal/gpt-oss/sae}"
+[[ "$MODEL" == gpt-oss || "$MODEL" == olmoe ]] && SAE="${SAE:-data/causal/$MODEL/sae}"
 : "${SAE:?для MODEL=$MODEL укажи SAE=<папка>}"
 export HF_HOME="${HF_HOME:-$HOME/l.boroday/.hf}"
 export CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES="$GPU" TORCH_DEVICE=cuda:0
